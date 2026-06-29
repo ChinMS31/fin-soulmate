@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fin-Soulmate｜戀愛理財記帳</title>
+<style>
+  :root {
+    --pink: #f472b6;
+    --pink-light: #fce7f3;
+    --pink-mid: #fbcfe8;
+    --purple: #a78bfa;
+    --purple-light: #ede9fe;
+    --rose: #fb7185;
+    --cream: #fef9f5;
+    --card: #ffffff;
+    --border: rgba(0,0,0,0.08);
+    --text: #1c1917;
+    --text2: #57534e;
+    --text3: #a8a29e;
+    --success: #34d399;
+    --success-bg: #ecfdf5;
+    --danger: #f87171;
+    --danger-bg: #fef2f2;
+    --warning: #fbbf24;
+    --warning-bg: #fffbeb;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+    --shadow-card: 0 2px 8px rgba(0,0,0,0.08), 0 8px 32px rgba(0,0,0,0.05);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Top nav ── */
+  .topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(254,249,245,0.9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 1.25rem;
+    height: 56px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .logo { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; color: var(--text); }
+  .logo span { color: var(--pink); }
+  .api-key-row { display: flex; align-items: center; gap: 8px; }
+  .api-input {
+    font-size: 12px; padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: white;
+    color: var(--text2);
+    width: 220px;
+    outline: none;
+  }
+  .api-input:focus { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(244,114,182,0.1); }
+  .api-save-btn {
+    font-size: 12px; padding: 6px 12px;
+    border-radius: 8px;
+    background: var(--pink);
+    color: white; border: none; cursor: pointer;
+    font-weight: 500; transition: opacity 0.15s;
+  }
+  .api-save-btn:hover { opacity: 0.85; }
+
+  /* ── Layout ── */
+  .app-layout {
+    max-width: 900px; margin: 0 auto;
+    padding: 1.5rem 1rem 4rem;
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 1.25rem;
+    align-items: start;
+  }
+  @media (max-width: 700px) {
+    .app-layout { grid-template-columns: 1fr; }
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+  }
+  .card-pad { padding: 1.25rem; }
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 1.25rem 0;
+    margin-bottom: 1rem;
+  }
+  .section-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--text3);
+  }
+
+  /* ── Partner card ── */
+  .partner-top {
+    padding: 1.5rem 1.25rem 1rem;
+    text-align: center;
+    background: linear-gradient(160deg, #fce7f3 0%, #ede9fe 100%);
+    position: relative;
+  }
+  .avatar-ring {
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    margin: 0 auto 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 38px;
+    background: white;
+    box-shadow: 0 4px 16px rgba(244,114,182,0.25);
+    border: 3px solid white;
+    position: relative;
+    transition: transform 0.3s;
+  }
+  .avatar-ring:hover { transform: scale(1.05); }
+  .stage-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 600; padding: 4px 10px;
+    border-radius: 99px;
+    margin-bottom: 6px;
+    transition: all 0.3s;
+  }
+  .stage-gf { background: rgba(244,114,182,0.15); color: #be185d; }
+  .stage-fi { background: rgba(167,139,250,0.15); color: #6d28d9; }
+  .partner-name { font-size: 20px; font-weight: 700; margin-bottom: 2px; }
+  .partner-sub { font-size: 12px; color: var(--text2); }
+
+  .mood-strip {
+    display: flex; align-items: center; justify-content: center;
+    gap: 6px; padding: 8px 1.25rem;
+    background: rgba(0,0,0,0.02);
+    border-bottom: 1px solid var(--border);
+    font-size: 13px; color: var(--text2);
+    font-weight: 500;
+  }
+  .mood-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    transition: background 0.3s;
+  }
+
+  /* ── Dialogue ── */
+  .dialogue-area { padding: 1.25rem; }
+  .bubble {
+    background: var(--pink-light);
+    border-radius: 4px 16px 16px 16px;
+    padding: 1rem 1.1rem;
+    font-size: 14px; line-height: 1.8;
+    color: var(--text);
+    min-height: 80px;
+    position: relative;
+    transition: opacity 0.2s;
+  }
+  .bubble::before {
+    content: '';
+    position: absolute; top: 0; left: -8px;
+    border-style: solid;
+    border-width: 0 8px 8px 0;
+    border-color: transparent var(--pink-light) transparent transparent;
+  }
+  .advice-box {
+    margin-top: 10px;
+    background: var(--purple-light);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 12px;
+    color: #5b21b6;
+    line-height: 1.6;
+    display: flex; gap: 8px; align-items: flex-start;
+  }
+  .advice-icon { flex-shrink: 0; font-size: 14px; margin-top: 1px; }
+
+  /* ── Affection ── */
+  .aff-section { padding: 0 1.25rem 1.25rem; }
+  .aff-label-row {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 6px; font-size: 12px;
+  }
+  .aff-label { color: var(--text2); font-weight: 500; }
+  .aff-val { font-weight: 700; color: var(--pink); font-size: 14px; }
+  .aff-track {
+    height: 6px; background: #f5f5f4; border-radius: 99px; overflow: hidden;
+  }
+  .aff-fill {
+    height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, var(--pink), var(--purple));
+    transition: width 0.7s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ── Stage toggle ── */
+  .stage-toggle { padding: 1rem 1.25rem; border-top: 1px solid var(--border); }
+  .stage-toggle-label { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+  .toggle-row { display: flex; gap: 6px; }
+  .stage-btn {
+    flex: 1; padding: 10px 8px;
+    border-radius: var(--radius-sm); border: 1.5px solid var(--border);
+    background: white; cursor: pointer; font-size: 13px; font-weight: 600;
+    color: var(--text2); transition: all 0.2s;
+  }
+  .stage-btn:hover { border-color: var(--pink); }
+  .stage-btn.active-gf { background: var(--pink-light); border-color: var(--pink); color: #be185d; }
+  .stage-btn.active-fi { background: var(--purple-light); border-color: var(--purple); color: #6d28d9; }
+
+  /* ── Right column ── */
+
+  /* Goal progress */
+  .goal-card .card-pad { display: flex; flex-direction: column; gap: 14px; }
+  .goal-nums { display: flex; align-items: baseline; justify-content: space-between; }
+  .goal-current { font-size: 28px; font-weight: 800; letter-spacing: -1px; }
+  .goal-target-txt { font-size: 13px; color: var(--text3); }
+  .goal-track { height: 10px; background: #f5f5f4; border-radius: 99px; overflow: hidden; }
+  .goal-fill {
+    height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, var(--success), #059669);
+    transition: width 0.7s cubic-bezier(.4,0,.2,1);
+  }
+  .goal-meta {
+    display: flex; justify-content: space-between; font-size: 12px;
+  }
+  .goal-pct { font-weight: 700; color: #059669; }
+  .goal-remain { color: var(--text3); }
+  .goal-label { font-size: 13px; color: var(--text2); font-weight: 500; }
+  .stats-row { display: flex; gap: 8px; }
+  .stat-pill {
+    flex: 1; background: var(--cream);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px; text-align: center;
+  }
+  .stat-num { font-size: 18px; font-weight: 800; color: var(--text); }
+  .stat-lbl { font-size: 10px; color: var(--text3); margin-top: 2px; font-weight: 500; }
+
+  /* Upload */
+  .upload-card { margin-top: 0; }
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius-sm);
+    padding: 24px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: white;
+    position: relative;
+  }
+  .upload-zone:hover { border-color: var(--pink); background: var(--pink-light); }
+  .upload-zone.dragover { border-color: var(--pink); background: var(--pink-light); }
+  .upload-zone input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .upload-icon { font-size: 28px; margin-bottom: 8px; }
+  .upload-txt { font-size: 14px; font-weight: 600; color: var(--text2); }
+  .upload-sub { font-size: 12px; color: var(--text3); margin-top: 4px; }
+
+  .preview-img {
+    width: 100%; max-height: 180px; object-fit: cover;
+    border-radius: var(--radius-sm); margin-bottom: 12px;
+    display: none;
+  }
+
+  /* Parse result */
+  .parse-result {
+    margin-top: 10px; display: none;
+    background: var(--cream);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+  .parse-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 12px; border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .parse-row:last-child { border-bottom: none; }
+  .parse-key { color: var(--text3); font-weight: 500; }
+  .parse-val { font-weight: 600; color: var(--text); }
+  .cat-badge {
+    font-size: 11px; font-weight: 600; padding: 3px 9px;
+    border-radius: 99px;
+  }
+  .cat-手搖飲 { background: var(--pink-light); color: #be185d; }
+  .cat-外送 { background: var(--warning-bg); color: #92400e; }
+  .cat-日常生活 { background: var(--success-bg); color: #065f46; }
+  .cat-奢侈品 { background: var(--danger-bg); color: #991b1b; }
+  .cat-續餐 { background: var(--purple-light); color: #5b21b6; }
+
+  /* Trend buttons */
+  .trend-section { padding: 1rem 1.25rem; border-top: 1px solid var(--border); }
+  .trend-label { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; }
+  .trend-btns { display: flex; gap: 8px; }
+  .trend-btn {
+    flex: 1; padding: 10px 8px; border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border); background: white;
+    cursor: pointer; font-size: 12px; font-weight: 600;
+    color: var(--text2); transition: all 0.2s; line-height: 1.3;
+    text-align: center;
+  }
+  .trend-btn:hover { border-color: var(--pink); }
+  .trend-btn.active-better { background: var(--success-bg); border-color: var(--success); color: #065f46; }
+  .trend-btn.active-over { background: var(--danger-bg); border-color: var(--danger); color: #991b1b; }
+  .trend-btn.active-flat { background: var(--warning-bg); border-color: var(--warning); color: #92400e; }
+
+  /* Expense log */
+  .log-list { max-height: 220px; overflow-y: auto; }
+  .log-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 1.25rem;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    animation: fadeIn 0.3s ease;
+  }
+  .log-item:last-child { border-bottom: none; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .log-left { display: flex; flex-direction: column; gap: 2px; }
+  .log-store { font-weight: 600; color: var(--text); }
+  .log-item-name { font-size: 11px; color: var(--text3); }
+  .log-right { display: flex; align-items: center; gap: 8px; }
+  .log-amount { font-weight: 700; color: var(--text); }
+  .log-empty {
+    padding: 2rem; text-align: center;
+    color: var(--text3); font-size: 13px;
+  }
+
+  /* Loading states */
+  .loading-overlay {
+    display: none; align-items: center; justify-content: center;
+    gap: 8px; padding: 14px;
+    font-size: 13px; color: var(--text2);
+    background: rgba(255,255,255,0.9);
+  }
+  .loading-overlay.show { display: flex; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid var(--border);
+    border-top-color: var(--pink);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    flex-shrink: 0;
+  }
+
+  /* Typing cursor */
+  .typing-cursor::after {
+    content: '▍';
+    animation: blink 0.8s steps(1) infinite;
+    color: var(--pink);
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(60px);
+    background: #1c1917; color: white;
+    font-size: 13px; font-weight: 500;
+    padding: 10px 20px; border-radius: 99px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    transition: transform 0.3s cubic-bezier(.4,0,.2,1);
+    z-index: 999; white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Chat input */
+  .chat-section { padding: 0 1.25rem 1.25rem; margin-top: 0; }
+  .chat-row { display: flex; gap: 8px; align-items: flex-end; }
+  .chat-input {
+    flex: 1; padding: 10px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 13px; outline: none; resize: none;
+    font-family: inherit; line-height: 1.5;
+    transition: border-color 0.15s;
+    max-height: 80px; min-height: 40px;
+    background: white; color: var(--text);
+  }
+  .chat-input:focus { border-color: var(--pink); }
+  .send-btn {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--pink); border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 16px; flex-shrink: 0;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .send-btn:hover { opacity: 0.85; }
+  .send-btn:active { transform: scale(0.92); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* No API key warning */
+  .no-key-warn {
+    background: var(--warning-bg);
+    border: 1px solid var(--warning);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-size: 12px;
+    color: #92400e;
+    display: none;
+    margin-top: 8px;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+
+<!-- Top bar -->
+<div class="topbar">
+  <div class="logo">Fin<span>-Soulmate</span> 💕</div>
+  <div class="api-key-row">
+    <input type="password" class="api-input" id="apiKeyInput" placeholder="貼上你的 Gemini API Key" />
+    <button class="api-save-btn" onclick="saveApiKey()">儲存</button>
+  </div>
+</div>
+
+<!-- Main layout -->
+<div class="app-layout">
+
+  <!-- Left: Partner -->
+  <div style="display:flex; flex-direction:column; gap:1rem;">
+
+    <div class="card">
+      <div class="partner-top">
+        <div class="avatar-ring" id="avatar">🥰</div>
+        <div class="stage-pill stage-gf" id="stagePill">✨ 熱戀女友</div>
+        <div class="partner-name" id="partnerName">小晴</div>
+        <div class="partner-sub">每天陪你記帳的理財伴侶</div>
+      </div>
+
+      <div class="mood-strip">
+        <div class="mood-dot" id="moodDot" style="background: var(--pink)"></div>
+        <span id="moodTag">溫柔摸頭</span>
+      </div>
+
+      <div class="dialogue-area">
+        <div class="bubble" id="dialogueBubble">
+          嗨嗨！歡迎來到 Fin-Soulmate ✨ 記得先設定你的 API Key，然後上傳發票截圖或是跟我說說你今天花了什麼錢，我幫你一起管理喔 💕
+        </div>
+        <div class="advice-box" id="adviceBox" style="display:none">
+          <span class="advice-icon">💡</span>
+          <span id="adviceText"></span>
+        </div>
+      </div>
+
+      <!-- Direct chat -->
+      <div class="chat-section">
+        <div style="font-size:11px; font-weight:600; color:var(--text3); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:8px;">直接跟她說話</div>
+        <div class="chat-row">
+          <textarea class="chat-input" id="chatInput" placeholder="跟小晴說今天花了什麼…" rows="1" onkeydown="handleChatKey(event)"></textarea>
+          <button class="send-btn" id="sendBtn" onclick="sendChat()" title="送出">➤</button>
+        </div>
+        <div class="no-key-warn" id="noKeyWarn">請先在右上角輸入並儲存你的 Gemini API Key，才能啟用真實 AI 互動 🔑</div>
+      </div>
+
+      <div class="aff-section">
+        <div class="aff-label-row">
+          <span class="aff-label">好感度</span>
+          <span class="aff-val" id="affVal">65</span>
+        </div>
+        <div class="aff-track">
+          <div class="aff-fill" id="affFill" style="width:65%"></div>
+        </div>
+      </div>
+
+      <div class="stage-toggle">
+        <div class="stage-toggle-label">測試：切換成長階段</div>
+        <div class="toggle-row">
+          <button class="stage-btn active-gf" id="btnGf" onclick="setStage('Girlfriend')">🥰 女友</button>
+          <button class="stage-btn" id="btnFi" onclick="setStage('Fiancée')">💍 未婚妻</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Right: Finance dashboard -->
+  <div style="display:flex; flex-direction:column; gap:1rem;">
+
+    <!-- Stats -->
+    <div class="card card-pad">
+      <div class="stats-row">
+        <div class="stat-pill">
+          <div class="stat-num" id="statDays">12</div>
+          <div class="stat-lbl">連續天數</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-num" id="statWeekExpense">$3,240</div>
+          <div class="stat-lbl">本週支出</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-num" id="statRecords">0</div>
+          <div class="stat-lbl">記帳筆數</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Goal progress -->
+    <div class="card goal-card">
+      <div class="card-header">
+        <span class="section-label">存款目標</span>
+        <span style="font-size:12px; color:var(--text3);">頭期款計畫</span>
+      </div>
+      <div class="card-pad" style="padding-top:0">
+        <div class="goal-nums">
+          <div>
+            <div style="font-size:11px; color:var(--text3); margin-bottom:2px;">目前存款</div>
+            <div class="goal-current" id="goalCurrent">$42,000</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:11px; color:var(--text3); margin-bottom:2px;">目標</div>
+            <div class="goal-target-txt" id="goalTarget">$200,000</div>
+          </div>
+        </div>
+        <div class="goal-track">
+          <div class="goal-fill" id="goalFill" style="width:21%"></div>
+        </div>
+        <div class="goal-meta">
+          <span class="goal-pct" id="goalPct">21%</span>
+          <span class="goal-remain" id="goalRemain">還差 $158,000</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upload -->
+    <div class="card upload-card">
+      <div class="card-header">
+        <span class="section-label">上傳發票截圖</span>
+        <span style="font-size:11px; color:var(--text3);">AI 自動解析</span>
+      </div>
+      <div style="padding: 0 1.25rem 1rem;">
+        <img id="previewImg" class="preview-img" alt="發票預覽" />
+        <div class="upload-zone" id="uploadZone"
+          ondragover="handleDragOver(event)"
+          ondragleave="handleDragLeave(event)"
+          ondrop="handleDrop(event)">
+          <input type="file" id="fileInput" accept="image/*" onchange="handleFileSelect(event)" />
+          <div class="upload-icon">📷</div>
+          <div class="upload-txt">點擊或拖曳上傳發票</div>
+          <div class="upload-sub">支援 UberEats、手搖飲、超商、餐廳收據</div>
+        </div>
+        <div class="loading-overlay" id="parseLoading">
+          <div class="spinner"></div>
+          <span>Gemini 視覺解析中，請稍候…</span>
+        </div>
+        <div class="parse-result" id="parseResult">
+          <div class="parse-row"><span class="parse-key">商店</span><span class="parse-val" id="rStore">—</span></div>
+          <div class="parse-row"><span class="parse-key">品項</span><span class="parse-val" id="rItem">—</span></div>
+          <div class="parse-row"><span class="parse-key">金額</span><span class="parse-val" id="rAmount">—</span></div>
+          <div class="parse-row"><span class="parse-key">分類</span><span id="rCat">—</span></div>
+        </div>
+      </div>
+
+      <!-- Trend -->
+      <div class="trend-section">
+        <div class="trend-label">本週消費趨勢</div>
+        <div class="trend-btns">
+          <button class="trend-btn" id="btnBetter" onclick="setTrend('Better')">📈<br>省錢</button>
+          <button class="trend-btn active-flat" id="btnFlat" onclick="setTrend('Flat')">😐<br>持平</button>
+          <button class="trend-btn" id="btnOver" onclick="setTrend('Overspent')">📉<br>超支</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Expense log -->
+    <div class="card">
+      <div class="card-header">
+        <span class="section-label">消費記錄</span>
+        <span style="font-size:11px; color:var(--text3)" id="logCount">共 0 筆</span>
+      </div>
+      <div class="log-list" id="logList">
+        <div class="log-empty">還沒有記錄，上傳第一張發票吧！💸</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────
+const STATE = {
+  apiKey: '',
+  stage: 'Girlfriend',
+  trend: 'Flat',
+  affection: 65,
+  days: 12,
+  weekExpense: 3240,
+  currentSavings: 42000,
+  targetSavings: 200000,
+  records: [],
+  isGenerating: false,
+};
+
+// ─── API Key ──────────────────────────────────────────────────────────
+function saveApiKey() {
+  const v = document.getElementById('apiKeyInput').value.trim();
+  if (!v || v.length < 10) {
+    showToast('❌ 請貼上正確的 Gemini API Key');
+    return;
+  }
+  STATE.apiKey = v;
+  showToast('✅ API Key 已儲存，AI 互動已啟用！');
+  document.getElementById('noKeyWarn').style.display = 'none';
+}
+
+function hasKey() { return STATE.apiKey.length > 0; }
+
+// ─── Gemini API call ──────────────────────────────────────────────────
+async function callClaude(messages, system, imageBase64, imageMime) {
+  const userMsg = messages[messages.length - 1].content;
+
+  // Build parts array
+  const parts = [];
+  if (imageBase64) {
+    parts.push({ inline_data: { mime_type: imageMime, data: imageBase64 } });
+  }
+  parts.push({ text: userMsg });
+
+  const payload = {
+    system_instruction: { parts: [{ text: system }] },
+    contents: [{ role: 'user', parts }],
+    generationConfig: { maxOutputTokens: 1024, temperature: 0.9 },
+  };
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${STATE.apiKey}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error?.message || '呼叫 Gemini API 失敗');
+  }
+  const data = await res.json();
+  return data.candidates[0].content.parts[0].text;
+}
+
+// ─── System Prompt ────────────────────────────────────────────────────
+function buildSystemPrompt() {
+  const stageDesc = STATE.stage === 'Girlfriend'
+    ? '你是「小晴」，使用者的熱戀女友。語氣活潑、愛撒嬌。超支時溫柔碎念；省錢時熱情誇獎。說話帶點撒嬌但有底線。'
+    : '你是「晴晴」，使用者的未婚妻。語氣溫柔務實，充滿家庭歸屬感。超支時展現體諒與深切擔憂（如：錢再賺就有，但我很擔心我們的未來計畫）；省錢時給予深情肯定（如：謝謝你為了我們的未來這麼努力）。';
+
+  const trendCtx = {
+    Better: '本週比上週省錢，消費趨勢良好。',
+    Flat: '本週消費與上週差不多，維持持平。',
+    Overspent: '本週超支，消費比上週多出不少，主要是外送和手搖飲。',
+  }[STATE.trend];
+
+  const pct = Math.round((STATE.currentSavings / STATE.targetSavings) * 100);
+
+  return `${stageDesc}
+
+你的財務理念：「溫柔但有底線，批評行為但不否定個人。」把理財連結到「我們兩個人的共同未來」。
+
+當前財務狀況：
+- 存款進度：$${STATE.currentSavings.toLocaleString()} / $${STATE.targetSavings.toLocaleString()}（${pct}%）
+- 本週趨勢：${trendCtx}
+- 好感度：${STATE.affection}/100
+- 連續記帳天數：${STATE.days} 天
+
+回覆規則：
+1. 完全使用繁體中文台灣用語（手搖飲、外送、載具、頭期款、小確幸、月光族）
+2. 字數控制在 80-150 字之間
+3. 語氣自然，像真實的伴侶說話，不是客服
+4. 如果使用者提到消費，給出具體的財務建議
+5. 嚴禁尖酸刻薄，但可以直接指出問題
+6. 偶爾使用 💕 🥺 ✨ 等符合人物個性的 emoji`;
+}
+
+// ─── Receipt parsing system prompt ───────────────────────────────────
+const RECEIPT_PARSE_PROMPT = `你是台灣發票辨識專家。請辨識這張圖片中的發票或外送訂單，並只輸出 JSON，不要有任何其他文字。
+
+輸出格式（嚴格 JSON）：
+{
+  "store_name": "商店名稱",
+  "item_name": "主要品項（若多項則列最貴的）",
+  "category_tag": "分類（只能是：手搖飲/外送/續餐/奢侈品/日常生活 其中一個）",
+  "amount": 數字金額（不含貨幣符號）
+}
+
+若看不清楚，盡力猜測合理的值。`;
+
+// ─── File handling ────────────────────────────────────────────────────
+function handleDragOver(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.add('dragover');
+}
+function handleDragLeave(e) {
+  document.getElementById('uploadZone').classList.remove('dragover');
+}
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) processFile(file);
+}
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (file) processFile(file);
+}
+
+function processFile(file) {
+  if (!hasKey()) {
+    document.getElementById('noKeyWarn').style.display = 'block';
+    showToast('請先儲存 API Key！');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const dataUrl = ev.target.result;
+    const preview = document.getElementById('previewImg');
+    preview.src = dataUrl;
+    preview.style.display = 'block';
+
+    const base64 = dataUrl.split(',')[1];
+    const mime = file.type;
+    parseReceiptWithAI(base64, mime);
+  };
+  reader.readAsDataURL(file);
+}
+
+async function parseReceiptWithAI(base64, mime) {
+  document.getElementById('parseLoading').classList.add('show');
+  document.getElementById('parseResult').style.display = 'none';
+
+  try {
+    const raw = await callClaude(
+      [{ role: 'user', content: RECEIPT_PARSE_PROMPT }],
+      '你只輸出 JSON，不輸出任何其他文字。',
+      base64, mime
+    );
+
+    let parsed;
+    try {
+      parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+    } catch {
+      throw new Error('解析回傳格式失敗');
+    }
+
+    document.getElementById('rStore').textContent = parsed.store_name || '未知商店';
+    document.getElementById('rItem').textContent = parsed.item_name || '未知品項';
+    document.getElementById('rAmount').textContent = `$${Number(parsed.amount || 0).toLocaleString()}`;
+    const cat = parsed.category_tag || '日常生活';
+    document.getElementById('rCat').innerHTML = `<span class="cat-badge cat-${cat}">${cat}</span>`;
+    document.getElementById('parseResult').style.display = 'block';
+
+    // Add to log
+    addRecord(parsed.store_name, parsed.item_name, parsed.amount, cat);
+
+    // Update stats
+    STATE.weekExpense += Number(parsed.amount || 0);
+    STATE.days += 1;
+    STATE.affection = Math.min(STATE.affection + 10, 100);
+    STATE.records.push(parsed);
+    updateStats();
+
+    // Trigger AI response about this receipt
+    await triggerPartnerResponse(
+      `我剛剛在「${parsed.store_name}」花了 $${parsed.amount} 買了「${parsed.item_name}」（分類：${cat}）。`,
+      false
+    );
+
+  } catch (err) {
+    showToast('❌ 解析失敗：' + err.message);
+    console.error(err);
+  } finally {
+    document.getElementById('parseLoading').classList.remove('show');
+  }
+}
+
+// ─── Expense log ──────────────────────────────────────────────────────
+function addRecord(store, item, amount, cat) {
+  const list = document.getElementById('logList');
+  const empty = list.querySelector('.log-empty');
+  if (empty) empty.remove();
+
+  const el = document.createElement('div');
+  el.className = 'log-item';
+  el.innerHTML = `
+    <div class="log-left">
+      <div class="log-store">${store || '未知'}</div>
+      <div class="log-item-name">${item || ''}</div>
+    </div>
+    <div class="log-right">
+      <span class="cat-badge cat-${cat}" style="font-size:10px; padding:2px 7px;">${cat}</span>
+      <span class="log-amount">$${Number(amount || 0).toLocaleString()}</span>
+    </div>`;
+  list.prepend(el);
+
+  const count = list.querySelectorAll('.log-item').length;
+  document.getElementById('logCount').textContent = `共 ${count} 筆`;
+  document.getElementById('statRecords').textContent = count;
+}
+
+// ─── Partner AI response ──────────────────────────────────────────────
+async function triggerPartnerResponse(userMsg, fromChat) {
+  if (!hasKey()) return;
+  if (STATE.isGenerating) return;
+  STATE.isGenerating = true;
+
+  const bubble = document.getElementById('dialogueBubble');
+  const adviceBox = document.getElementById('adviceBox');
+
+  bubble.classList.add('typing-cursor');
+  bubble.textContent = '';
+  adviceBox.style.display = 'none';
+
+  try {
+    const system = buildSystemPrompt();
+    const msgs = [{ role: 'user', content: userMsg }];
+    const text = await callClaude(msgs, system);
+
+    bubble.classList.remove('typing-cursor');
+    bubble.textContent = text;
+
+    // Generate advice
+    const adviceSystem = buildSystemPrompt() + '\n\n現在請只輸出一句具體的財務建議，20-40字，不要包含其他對話。以「建議」開頭。';
+    const adviceMsgs = [{ role: 'user', content: userMsg }];
+    const adviceText = await callClaude(adviceMsgs, adviceSystem);
+    document.getElementById('adviceText').textContent = adviceText;
+    adviceBox.style.display = 'flex';
+
+    // Mood update based on trend
+    updateMood();
+
+  } catch (err) {
+    bubble.classList.remove('typing-cursor');
+    bubble.textContent = '哎呀，網路好像有點問題，等等再試試看好嗎？';
+    showToast('❌ AI 呼叫失敗：' + err.message);
+    console.error(err);
+  } finally {
+    STATE.isGenerating = false;
+  }
+}
+
+// ─── Manual chat ──────────────────────────────────────────────────────
+function handleChatKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+}
+
+async function sendChat() {
+  if (!hasKey()) {
+    document.getElementById('noKeyWarn').style.display = 'block';
+    return;
+  }
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if (!msg || STATE.isGenerating) return;
+  input.value = '';
+  input.style.height = 'auto';
+  await triggerPartnerResponse(msg, true);
+}
+
+// ─── Stage ────────────────────────────────────────────────────────────
+function setStage(s) {
+  STATE.stage = s;
+  document.getElementById('btnGf').className = 'stage-btn' + (s === 'Girlfriend' ? ' active-gf' : '');
+  document.getElementById('btnFi').className = 'stage-btn' + (s === 'Fiancée' ? ' active-fi' : '');
+
+  const pill = document.getElementById('stagePill');
+  const name = document.getElementById('partnerName');
+  if (s === 'Girlfriend') {
+    pill.className = 'stage-pill stage-gf';
+    pill.textContent = '✨ 熱戀女友';
+    name.textContent = '小晴';
+    document.getElementById('avatar').textContent = '🥰';
+  } else {
+    pill.className = 'stage-pill stage-fi';
+    pill.textContent = '💍 未婚妻';
+    name.textContent = '晴晴';
+    document.getElementById('avatar').textContent = '💍';
+  }
+
+  if (hasKey()) {
+    const msg = s === 'Girlfriend'
+      ? '你切換到女友模式了，跟我說說最近的消費狀況？'
+      : '你切換到未婚妻模式了，我來認真幫你看看理財計畫。';
+    triggerPartnerResponse(msg, false);
+  }
+}
+
+// ─── Trend ────────────────────────────────────────────────────────────
+function setTrend(t) {
+  STATE.trend = t;
+  ['Better','Flat','Overspent'].forEach(x => {
+    const id = {Better:'btnBetter',Flat:'btnFlat',Overspent:'btnOver'}[x];
+    const cls = {Better:'active-better',Flat:'active-flat',Overspent:'active-over'}[x];
+    document.getElementById(id).className = 'trend-btn' + (x === t ? ' ' + cls : '');
+  });
+
+  if (t === 'Better') {
+    STATE.affection = Math.min(STATE.affection + 20, 100);
+    STATE.weekExpense = 2100;
+  } else if (t === 'Overspent') {
+    STATE.affection = Math.min(STATE.affection + 5, 100);
+    STATE.weekExpense = 5800;
+  } else {
+    STATE.weekExpense = 3240;
+  }
+  updateStats();
+  updateMood();
+
+  if (hasKey()) {
+    const desc = { Better: '這週我有在省錢，比上週少花了很多！', Flat: '這週花費跟上週差不多。', Overspent: '這週我超支了，主要花在外送和手搖飲上…' }[t];
+    triggerPartnerResponse(desc, false);
+  }
+}
+
+// ─── UI updates ───────────────────────────────────────────────────────
+function updateMood() {
+  const moods = {
+    Better: { text: '眼冒愛心', color: 'var(--pink)' },
+    Flat: { text: '溫柔摸頭', color: 'var(--purple)' },
+    Overspent: { text: '心疼擔憂', color: 'var(--warning)' },
+  };
+  const m = moods[STATE.trend];
+  document.getElementById('moodTag').textContent = m.text;
+  document.getElementById('moodDot').style.background = m.color;
+}
+
+function updateStats() {
+  const pct = Math.round((STATE.currentSavings / STATE.targetSavings) * 100);
+  document.getElementById('affVal').textContent = STATE.affection;
+  document.getElementById('affFill').style.width = Math.min(STATE.affection, 100) + '%';
+  document.getElementById('statDays').textContent = STATE.days;
+  document.getElementById('statWeekExpense').textContent = '$' + STATE.weekExpense.toLocaleString();
+  document.getElementById('goalFill').style.width = pct + '%';
+  document.getElementById('goalPct').textContent = pct + '%';
+  document.getElementById('goalRemain').textContent = '還差 $' + (STATE.targetSavings - STATE.currentSavings).toLocaleString();
+}
+
+// ─── Toast ────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────
+updateStats();
+updateMood();
+
+// Auto-resize textarea
+document.getElementById('chatInput').addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 80) + 'px';
+});
+</script>
+</body>
+</html>
